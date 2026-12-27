@@ -1,1 +1,45 @@
-# Administracion-Lunah
+# Administración Lunah
+
+App para los pagos del conjunto:
+
+1. La **administradora** sube el comprobante de lo que se tiene que pagar y elige el área.
+2. El **área** (Insumos, Nómina, Mantenimiento o Actividades) lo autoriza o lo rechaza con un motivo.
+3. El **tesorero** paga lo autorizado desde una de las 2 chequeras o la caja chica, y lleva los saldos.
+
+Cada persona que autoriza ve solo sus áreas. Los saldos los ven el tesorero y quien configura la app.
+Nada se borra: los errores se cancelan o anulan con un motivo y quedan en el historial.
+
+## Ponerla a funcionar
+
+**Supabase**
+
+1. Crea un proyecto nuevo en <https://supabase.com/dashboard/new>.
+2. En **SQL Editor**, pega todo el archivo [`supabase/migrations/20261227000000_inicial.sql`](supabase/migrations/20261227000000_inicial.sql) y presiona **Run**. Se ejecuta una sola vez.
+3. En **Authentication**, proveedor **Email**, apaga **Confirm email**. El correo de prueba de Supabase solo
+   escribe a miembros de tu organización; el acceso lo das tú dentro de la app.
+
+**Vercel**
+
+1. Importa este repositorio en <https://vercel.com/new>.
+2. Agrega las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (en Supabase, botón **Connect**).
+   Usa la llave *publishable*, nunca la *secret*.
+3. Presiona **Deploy**.
+
+**La primera persona que crea su cuenta en la app queda como quien configura**, así que regístrate tú antes de
+compartir la liga. Los demás crean su cuenta y tú les das acceso en **Configurar**.
+
+Si alguien olvida su contraseña, por ahora no hay recuperación por correo: requiere conectar un servicio de correo (SMTP) en Supabase.
+
+## Desarrollo
+
+```sh
+cp .env.example .env.local   # y llena los dos valores
+npm install
+npm run dev
+```
+
+Las reglas de permisos y de dinero viven en la base de datos. Para probarlas en un Postgres local:
+
+```sh
+DATABASE_URL=postgres://usuario:clave@localhost/postgres sh supabase/tests/probar.sh
+```
