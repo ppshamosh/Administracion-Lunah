@@ -85,10 +85,15 @@ input:not([type='radio'], [type='checkbox'], [type='file']), select, textarea { 
 .opciones label:has(:checked) { border-color: var(--noche); background: #eaf2ef; }
 .opciones input { accent-color: var(--noche); width: 1.1rem; height: 1.1rem; margin: .2rem 0 0; flex: none; }
 .opciones strong { display: block; }
-.soltar { display: block; border: 1.5px dashed #8da39d; border-radius: 10px; padding: 1.1rem; text-align: center; cursor: pointer; background: #f7faf8; color: var(--noche); }
-.soltar:focus-within { outline: 3px solid var(--luna); }
+.soltar { border: 1.5px dashed #8da39d; border-radius: 10px; padding: 0 1rem 1.1rem; text-align: center; background: #f7faf8; color: var(--noche); }
+.soltar label { display: block; padding: 1.1rem 0 .8rem; cursor: pointer; }
+.soltar:has(input:focus-visible) { outline: 3px solid var(--luna); }
 .soltar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.adjunto { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .2rem; overflow-wrap: anywhere; }
+.con-teclado { margin-top: .4rem; }
+@media (hover: none) { .con-teclado { display: none; } }
+.adjunto { display: flex; align-items: center; gap: .75rem; padding: .4rem .2rem; overflow-wrap: anywhere; }
+.adjunto img { width: 3.5rem; height: 3.5rem; object-fit: cover; border: 1px solid var(--linea); border-radius: 6px; flex: none; }
+.adjunto button { margin-left: auto; flex: none; }
 .aviso { background: #f8dcd8; color: #7a1f15; border-radius: 8px; padding: .65rem .85rem; }
 
 .grande { font-size: 2.1rem; font-weight: 650; line-height: 1.2; margin-bottom: .25rem; }

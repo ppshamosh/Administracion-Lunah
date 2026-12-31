@@ -72,25 +72,86 @@ export const CampoMonto = ({ inicial, nombre = 'monto', etiqueta = 'Monto', nega
   </Campo>
 )
 
+/** Las capturas pegadas llegan todas como "image.png"; se les da un nombre que las distinga. */
+function nombrar(f: File, i: number) {
+  if (f.name && !/^image\.\w+$/i.test(f.name)) return f
+  const hora = new Date().toLocaleTimeString('es-MX', { hour12: false }).replaceAll(':', '.')
+  const ext = f.type === 'image/jpeg' ? 'jpg' : f.type.split('/')[1]
+  return new File([f], `Pegado ${hora}${i ? ` (${i + 1})` : ''}.${ext}`, { type: f.type })
+}
+
 export function Archivos({ archivos, cambiar, etiqueta }: {
   archivos: File[]; cambiar: (a: File[]) => void; etiqueta: string
 }) {
+  const [aviso, setAviso] = useState('')
+  const agregar = useRef<(nuevos: File[]) => void>(() => {})
+  useEffect(() => {
+    agregar.current = (nuevos) => { setAviso(''); cambiar([...archivos, ...nuevos]) }
+  })
+
+  // Ctrl+V funciona en cualquier parte de la página, sin tener que hacer clic antes.
+  useEffect(() => {
+    function alPegar(e: ClipboardEvent) {
+      const pegados = [...(e.clipboardData?.files ?? [])]
+      if (!pegados.length) return
+      // Al copiar de Excel o Word vienen texto e imagen: dentro de un campo se quiere el texto.
+      const enCampo = e.target instanceof Element && e.target.closest('input, textarea')
+      if (enCampo && e.clipboardData?.types.includes('text/plain')) return
+      e.preventDefault()
+      agregar.current(pegados.map(nombrar))
+    }
+    document.addEventListener('paste', alPegar)
+    return () => document.removeEventListener('paste', alPegar)
+  }, [])
+
+  async function pegar() {
+    try {
+      const pegados: File[] = []
+      for (const item of await navigator.clipboard.read()) {
+        const tipo = item.types.find((t) => t.startsWith('image/'))
+        if (tipo) pegados.push(nombrar(new File([await item.getType(tipo)], '', { type: tipo }), pegados.length))
+      }
+      if (pegados.length) agregar.current(pegados)
+      else setAviso('No hay ninguna imagen copiada. Copia la imagen del comprobante e intenta de nuevo.')
+    } catch {
+      setAviso('El navegador no dejó leer lo copiado. Usa Ctrl+V o elige el archivo.')
+    }
+  }
+
   return (
     <div className="campo">
-      <label className="soltar">
-        <strong>{etiqueta}</strong>
-        <small>Foto, PDF, XML o Excel, hasta 10 MB cada uno</small>
-        <input type="file" multiple accept={ACEPTA}
-          onChange={(e) => { cambiar([...archivos, ...(e.target.files ?? [])]); e.target.value = '' }} />
-      </label>
+      <div className="soltar">
+        <label>
+          <strong>{etiqueta}</strong>
+          <small>Foto, PDF, XML o Excel, hasta 10 MB cada uno</small>
+          <input type="file" multiple accept={ACEPTA}
+            onChange={(e) => { agregar.current([...(e.target.files ?? [])]); e.target.value = '' }} />
+        </label>
+        <button type="button" className="boton suave" onClick={pegar}>Pegar imagen copiada</button>
+        <small className="con-teclado">o presiona Ctrl+V</small>
+      </div>
+      {aviso && <Aviso>{aviso}</Aviso>}
       {archivos.map((f, i) => (
         <div className="adjunto" key={`${f.name}${i}`}>
+          <Miniatura archivo={f} />
           <span>{f.name}</span>
           <button type="button" className="enlace" onClick={() => cambiar(archivos.filter((_, j) => j !== i))}>Quitar</button>
         </div>
       ))}
     </div>
   )
+}
+
+/** Deja ver qué se pegó antes de enviarlo. */
+function Miniatura({ archivo }: { archivo: File }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    if (!/^image\/(png|jpeg|webp)$/.test(archivo.type)) return setUrl('')
+    const u = URL.createObjectURL(archivo)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [archivo])
+  return url ? <img src={url} alt="" /> : null
 }
 
 export function ListaSolicitudes({ lista, vacio }: { lista: Solicitud[]; vacio: string }) {
