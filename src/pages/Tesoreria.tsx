@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { dinero, fecha, hoy, pedir, sb, sumar, useApp, useDatos, type Cuenta, type Movimiento } from '../lib'
+import { descargarCsv, dinero, fecha, hoy, pedir, sb, sumar, useApp, useDatos, type Cuenta, type Movimiento } from '../lib'
 import { Aviso, Campo, CampoMonto, Cargando, Dialogo, Formulario } from '../ui'
 
 type Abierto = { que: 'ingreso' | 'egreso' | 'traspaso' | 'cuenta' } | { que: 'anular'; m: Movimiento } | null
@@ -10,20 +10,12 @@ const finDeMes = (mes: string) => {
   return `${mes}-${new Date(Date.UTC(a, m, 0)).getUTCDate()}`
 }
 
-function descargar(cuenta: Cuenta, mes: string, movs: Movimiento[]) {
-  // Un texto que empieza con = + - @ se ejecutaría como fórmula en Excel.
-  const celda = (v: string | number) =>
-    typeof v === 'number' ? v.toFixed(2) : `"${v.replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`
-  const filas: (string | number)[][] = [
+const descargar = (cuenta: Cuenta, mes: string, movs: Movimiento[]) =>
+  descargarCsv(`${cuenta.nombre} ${mes}`, [
     ['Fecha', 'Concepto', 'Referencia', 'Ingreso', 'Egreso', 'Saldo', 'Anulado'],
     ...movs.map((m) => [m.fecha, m.concepto, m.referencia, m.tipo === 'ingreso' ? m.monto : '',
       m.tipo === 'egreso' ? m.monto : '', m.saldo, m.anulado_motivo ?? '']),
-  ]
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + filas.map((f) => f.map(celda).join(',')).join('\r\n')], { type: 'text/csv' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${cuenta.nombre} ${mes}.csv` })
-  a.click()
-  URL.revokeObjectURL(url)
-}
+  ])
 
 export function Tesoreria() {
   const { yo } = useApp()
@@ -111,8 +103,9 @@ export function Tesoreria() {
             listo()
           }}>
             {abierto.que === 'egreso' && <p className="tenue">Úsalo para comisiones del banco y ajustes. Lo que necesita autorización se paga desde su comprobante.</p>}
+            {abierto.que === 'ingreso' && <p className="tenue">El mantenimiento que paga una casa se registra en <Link to="/casas">Casas</Link>, para que cuente en su estado de cuenta.</p>}
             <CampoMonto />
-            <Campo etiqueta="Concepto"><input name="concepto" required maxLength={300} placeholder={abierto.que === 'ingreso' ? 'Cuotas de diciembre' : 'Comisión bancaria'} /></Campo>
+            <Campo etiqueta="Concepto"><input name="concepto" required maxLength={300} placeholder={abierto.que === 'ingreso' ? 'Renta del salón' : 'Comisión bancaria'} /></Campo>
             <div className="par">
               <Campo etiqueta="Fecha"><input name="fecha" type="date" required defaultValue={hoy()} /></Campo>
               <Campo etiqueta="Referencia (opcional)"><input name="referencia" maxLength={100} /></Campo>

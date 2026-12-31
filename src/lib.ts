@@ -32,6 +32,15 @@ export type Movimiento = {
   anulado_en: string | null; anulado_motivo: string | null; saldo: number
 }
 
+export type Casa = {
+  id: number; nombre: string; propietario: string; telefono: string; correo: string
+  cuota: number; saldo_inicial: number; saldo: number; ultimo_pago: string | null
+}
+export type Renglon = {
+  casa_id: number; tipo: 'cargo' | 'pago'; id: number; fecha: string; concepto: string; referencia: string
+  monto: number; lote: string | null; anulado_en: string | null; anulado_motivo: string | null; saldo: number
+}
+
 export const ESTADOS: Record<Estado, string> = {
   pendiente: 'Por autorizar', autorizado: 'Por pagar', rechazado: 'Rechazado',
   pagado: 'Pagado', cancelado: 'Cancelado',
@@ -62,6 +71,20 @@ export const fecha = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 export const momento = (d: string) =>
   new Date(d).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: ZONA })
+
+export const mesLargo = (mes: string) =>
+  new Date(`${mes.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** Descarga una tabla que Excel abre directamente. */
+export function descargarCsv(nombre: string, filas: (string | number)[][]) {
+  // Un texto que empieza con = + - @ se ejecutaría como fórmula en Excel.
+  const celda = (v: string | number) =>
+    typeof v === 'number' ? v.toFixed(2) : `"${v.replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + filas.map((f) => f.map(celda).join(',')).join('\r\n')], { type: 'text/csv' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${nombre}.csv` })
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 // ------------------------------------------------------------ datos
 
