@@ -3,6 +3,8 @@ import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { configurada, ContextoApp, mensaje, pedir, sb, type Area, type Contexto, type Perfil } from './lib'
 import { Acceso } from './pages/Acceso'
 import { Captura } from './pages/Captura'
+import { Casa } from './pages/Casa'
+import { Casas } from './pages/Casas'
 import { Comprobantes } from './pages/Comprobantes'
 import { Configuracion } from './pages/Configuracion'
 import { Detalle } from './pages/Detalle'
@@ -59,6 +61,7 @@ export function App() {
     </main>
   )
   const veCuentas = yo.es_tesorero || yo.es_admin
+  const veCasas = veCuentas || yo.es_captura
   return (
     <ContextoApp.Provider value={{ ...datos, recargar }}>
       <div className="marco">
@@ -68,6 +71,7 @@ export function App() {
             <NavLink to="/" end>Inicio</NavLink>
             <NavLink to="/comprobantes">Comprobantes</NavLink>
             {veCuentas && <NavLink to="/tesoreria">Tesorería</NavLink>}
+            {veCasas && <NavLink to="/casas">Casas</NavLink>}
             {yo.es_admin && <NavLink to="/configuracion">Configurar</NavLink>}
           </nav>
           <p className="persona"><span>{yo.nombre}</span><button className="enlace" onClick={salir}>Salir</button></p>
@@ -80,6 +84,8 @@ export function App() {
             {yo.es_captura && <Route path="comprobantes/:id/corregir" element={<Captura />} />}
             <Route path="comprobantes/:id" element={<Detalle />} />
             {veCuentas && <Route path="tesoreria" element={<Tesoreria />} />}
+            {veCasas && <Route path="casas" element={<Casas />} />}
+            {veCasas && <Route path="casas/:id" element={<Casa />} />}
             {yo.es_admin && <Route path="configuracion" element={<Configuracion />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

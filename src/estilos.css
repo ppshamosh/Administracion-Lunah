@@ -148,3 +148,15 @@ dialog h2 { margin: 0; font-size: 1.25rem; }
   .titulo:has(> .boton) { flex-wrap: wrap; }
   .renglon { flex-wrap: wrap; }
 }
+
+.hecho { background: #d8eee1; color: #145235; border-radius: 8px; padding: .65rem .85rem; }
+.vacio .enlace { padding: 0; }
+.marcar { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+.marcar input { accent-color: var(--noche); width: 1.1rem; height: 1.1rem; flex: none; }
+
+@media print {
+  .marco { display: block; }
+  aside, .acciones, .no-imprimir { display: none !important; }
+  .marco > main { padding: 0; max-width: none; }
+  .tabla { overflow: visible; }
+}

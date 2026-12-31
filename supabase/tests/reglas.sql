@@ -32,6 +32,8 @@ select prueba.igual((select count(*) from public.perfiles where activo), 1::bigi
 set role anon;
 select prueba.falla('select * from public.solicitudes', 'permission denied');
 select prueba.falla('select * from public.v_cuentas', 'permission denied');
+select prueba.falla('select * from public.v_casas', 'permission denied');
+select prueba.falla($$select public.cargar_mantenimiento('2026-12-01')$$, 'permission denied');
 select prueba.falla($$select public.cancelar_solicitud(gen_random_uuid(), 'x')$$, 'permission denied');
 set role authenticated;
 
@@ -112,6 +114,50 @@ select public.pagar_solicitud('00000000-0000-0000-0000-000000000001', 1::smallin
 select prueba.igual((select saldo from public.v_movimientos order by fecha desc, id desc limit 1), 4100.00, 'saldo corrido');
 select prueba.falla($$delete from public.movimientos$$, 'permission denied');
 select prueba.falla($$update public.cuentas set saldo_inicial = -1 where tipo='caja'$$, 'suficiente efectivo');
+
+-- Casas: cargos, pagos y estado de cuenta
+select prueba.soy('aut1');
+select prueba.igual((select count(*) from public.v_casas), 0::bigint, 'quien autoriza ve adeudos');
+select prueba.falla($$select public.cargar_mantenimiento('2026-12-01')$$, 'No tienes permiso');
+select prueba.falla($$select public.agregar_cargo(1::smallint, 'x', 1, '2026-12-01')$$, 'No tienes permiso');
+select prueba.falla($$select public.anular_cargo(1, 'x')$$, 'No tienes permiso');
+select prueba.soy('cap');
+select prueba.igual((select count(*) from public.v_casas), 26::bigint, 'son 26 casas');
+select prueba.igual((select sum(cuota) from public.casas), 520000.00, 'cuota de 20,000 cada una');
+update public.casas set cuota = 0 where id > 0;
+select prueba.falla($$select public.cargar_mantenimiento('2026-12-01')$$, 'cuota mensual');
+update public.casas set cuota = 1500 where id > 0;
+update public.casas set cuota = 0 where id = 26;
+update public.casas set saldo_inicial = 200 where id = 1;
+select prueba.falla($$select public.cargar_mantenimiento((now() + interval '3 months')::date)$$, 'mes que sigue');
+select prueba.igual(public.cargar_mantenimiento('2026-11-20'), 25, 'carga a las que tienen cuota');
+select prueba.igual((select count(distinct lote) from public.cargos), 1::bigint, 'el mes se carga en un solo lote');
+select prueba.falla($$select public.cargar_mantenimiento('2026-11-01')$$, 'ya estaba cargado');
+update public.casas set cuota = 1000 where id = 26;
+select prueba.igual(public.cargar_mantenimiento('2026-11-01'), 1, 'completa la que faltaba');
+select prueba.igual((select concepto from public.cargos limit 1), 'Mantenimiento de noviembre de 2026', 'concepto');
+select prueba.falla($$insert into public.cargos (casa_id) values (1)$$, 'permission denied');
+select prueba.falla($$select public.registrar_pago_casa(1::smallint, 1::smallint, 5, '2026-12-01', '', '')$$, 'Solo tesorería');
+select prueba.soy('teso');
+select public.registrar_pago_casa(1::smallint, 1::smallint, 2000, '2026-12-05', '', 'SPEI 1');
+select prueba.igual((select saldo from public.v_casas where id = 1), -300.00, 'pagó de más y queda a favor');
+select prueba.igual((select saldo from public.v_cuentas where id = 1), 6100.00, 'el pago entra a la chequera');
+select prueba.soy('cap');
+select prueba.igual((select array_agg(saldo order by fecha) from public.v_estado_casa where casa_id = 1),
+  array[1700, -300]::numeric[], 'saldo corrido de la casa');
+select prueba.igual((select count(*) from public.movimientos), 1::bigint, 'administradora solo ve pagos de casas');
+select public.agregar_cargo(null, 'Pintura', 100, '2026-12-10');
+select public.agregar_cargo(2::smallint, 'Recargo', 50, '2026-12-10');
+select prueba.igual((select sum(saldo) from public.v_casas where id in (1, 2)), 1450.00, 'cargos a todas y a una');
+select public.anular_cargo((select id from public.cargos where concepto = 'Pintura' and casa_id = 1), 'Error', true);
+select prueba.igual((select sum(saldo) from public.v_casas where id in (1, 2)), 1250.00, 'anulado en todas');
+select prueba.falla($$select public.anular_cargo((select id from public.cargos where concepto = 'Pintura' and casa_id = 2), 'x')$$, 'ya estaba anulado');
+select public.anular_cargo((select id from public.cargos where periodo is not null and casa_id = 3), 'Error');
+select prueba.igual(public.cargar_mantenimiento('2026-11-01'), 1, 'lo anulado se puede volver a cargar');
+select prueba.soy('teso');
+select public.anular_movimiento((select id from public.movimientos where casa_id = 1), 'Rebotó');
+select prueba.igual((select saldo from public.v_casas where id = 1), 1700.00, 'anular el pago regresa el adeudo');
+select prueba.igual((select saldo from public.v_cuentas where id = 1), 4100.00, 'y sale de la chequera');
 
 -- Bajar el requisito libera lo que ya tenía autorizaciones
 reset role; update public.areas set autorizaciones_requeridas = 2 where id = 2; set role authenticated;
