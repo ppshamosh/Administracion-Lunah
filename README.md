@@ -14,6 +14,11 @@ En **Casas** se carga el mantenimiento de cada mes a las 26 casas, se registran 
 cuenta de cada una. Los pagos los registra el tesorero y entran solos a la chequera o caja que elija. La
 administradora y quien configura la app también ven los estados de cuenta y pueden agregar cargos.
 
+En **Reporte**, el tesorero y quien configura la app sacan el resumen de cada mes para los vecinos: cuánto entró, cuánto
+se gastó por área y cuánto queda en cada cuenta. Se manda por WhatsApp o se guarda en PDF. Los traspasos y el dinero que
+se entrega para caja chica no cuentan como gasto; los gastos de caja chica cuentan en su área al autorizarse, en el mes
+de su comprobante.
+
 Cada persona que autoriza ve solo sus áreas. Los saldos los ven el tesorero y quien configura la app.
 Nada se borra: los errores se cancelan o anulan con un motivo y quedan en el historial.
 

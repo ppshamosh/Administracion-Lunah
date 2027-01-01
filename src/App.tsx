@@ -10,6 +10,7 @@ import { Comprobantes } from './pages/Comprobantes'
 import { Configuracion } from './pages/Configuracion'
 import { Detalle } from './pages/Detalle'
 import { Inicio } from './pages/Inicio'
+import { Reporte } from './pages/Reporte'
 import { Tesoreria } from './pages/Tesoreria'
 import { Aviso } from './ui'
 
@@ -76,6 +77,7 @@ export function App() {
             {veCaja && <NavLink to="/caja">Caja chica</NavLink>}
             {veCuentas && <NavLink to="/tesoreria">Tesorería</NavLink>}
             {veCasas && <NavLink to="/casas">Casas</NavLink>}
+            {veCuentas && <NavLink to="/reporte">Reporte</NavLink>}
             {yo.es_admin && <NavLink to="/configuracion">Configurar</NavLink>}
           </nav>
           <p className="persona"><span>{yo.nombre}</span><button className="enlace" onClick={salir}>Salir</button></p>
@@ -89,6 +91,7 @@ export function App() {
             <Route path="comprobantes/:id" element={<Detalle />} />
             {veCaja && <Route path="caja" element={<Caja />} />}
             {veCuentas && <Route path="tesoreria" element={<Tesoreria />} />}
+            {veCuentas && <Route path="reporte" element={<Reporte />} />}
             {veCasas && <Route path="casas" element={<Casas />} />}
             {veCasas && <Route path="casas/:id" element={<Casa />} />}
             {yo.es_admin && <Route path="configuracion" element={<Configuracion />} />}
