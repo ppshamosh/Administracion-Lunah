@@ -158,11 +158,22 @@ dialog h2 { margin: 0; font-size: 1.25rem; }
 
 .renglon.deudor { flex-wrap: nowrap; }
 dialog form + form { margin-top: .75rem; }
+.reporte { max-width: 46rem; }
+.reporte h2 { margin-bottom: .5rem; }
+.reporte tfoot td { border-top: 2px solid var(--noche); font-weight: 650; }
+.reporte .saldos { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.reporte .saldos b { font-size: 1.2rem; }
+.reporte td { white-space: normal; }
+.reporte td.cifra { white-space: nowrap; }
+.nota { margin: .5rem 0 1rem; }
 
 @media print {
+  .reporte section { break-inside: avoid; margin-top: 1.25rem; }
+  .reporte section.largo { break-inside: auto; }
+  tr { break-inside: avoid; }
   .marco { display: block; }
   aside, .acciones, .no-imprimir { display: none !important; }
   .marco > main { padding: 0; max-width: none; }
   .tabla, .lista { overflow: visible; }
-  .lista li, tr { break-inside: avoid; }
+  .lista li { break-inside: avoid; }
 }

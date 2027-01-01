@@ -93,6 +93,11 @@ export const momento = (d: string) =>
 export const mesLargo = (mes: string) =>
   new Date(`${mes.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
+export const finDeMes = (mes: string) => {
+  const [a, m] = mes.split('-').map(Number)
+  return `${mes}-${new Date(Date.UTC(a, m, 0)).getUTCDate()}`
+}
+
 /** Descarga una tabla que Excel abre directamente. */
 export function descargarCsv(nombre: string, filas: (string | number)[][]) {
   // Un texto que empieza con = + - @ se ejecutaría como fórmula en Excel.
