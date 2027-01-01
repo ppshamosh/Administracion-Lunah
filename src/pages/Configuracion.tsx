@@ -7,7 +7,7 @@ export function Configuracion() {
   const [persona, setPersona] = useState<Perfil | null>(null)
   const [error, setError] = useState('')
   const funciones = (p: Perfil) => [
-    p.es_captura && 'Sube comprobantes', p.es_tesorero && 'Tesorería', p.es_admin && 'Configura la app',
+    p.es_captura && 'Sube comprobantes', p.es_caja && 'Lleva caja chica', p.es_tesorero && 'Tesorería', p.es_admin && 'Configura la app',
     ...areas.filter((a) => autoriza(a, p)).map((a) => `Autoriza ${a.nombre}`),
   ].filter(Boolean).join(' · ')
 
@@ -67,7 +67,7 @@ export function Configuracion() {
           <Formulario boton="Guardar" alEnviar={async (d) => {
             await pedir(sb.from('perfiles').update({
               nombre: String(d.get('nombre')).trim(), activo: d.has('activo'), es_captura: d.has('es_captura'),
-              es_tesorero: d.has('es_tesorero'), es_admin: d.has('es_admin'),
+              es_tesorero: d.has('es_tesorero'), es_caja: d.has('es_caja'), es_admin: d.has('es_admin'),
             }).eq('id', persona.id).select().single())
             const nuevas = d.getAll('areas').map(Number)
             const actuales = areas.filter((a) => autoriza(a, persona)).map((a) => a.id)
@@ -84,6 +84,7 @@ export function Configuracion() {
               <legend>Acceso</legend>
               <Casilla nombre="activo" marcada={persona.activo} titulo="Puede entrar" detalle="Quítalo si la persona ya no participa" />
               <Casilla nombre="es_captura" marcada={persona.es_captura} titulo="Administradora" detalle="Sube, corrige y cancela comprobantes" />
+              <Casilla nombre="es_caja" marcada={persona.es_caja} titulo="Lleva caja chica" detalle="Sube lo que gasta en efectivo y se le lleva su saldo" />
               <Casilla nombre="es_tesorero" marcada={persona.es_tesorero} titulo="Tesorero" detalle="Paga lo autorizado y lleva las cuentas" />
               <Casilla nombre="es_admin" marcada={persona.es_admin} titulo="Configura la app" detalle="Da acceso y ve todo, incluidos los saldos" />
             </fieldset>

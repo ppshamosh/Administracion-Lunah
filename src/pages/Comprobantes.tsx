@@ -27,13 +27,13 @@ export function Comprobantes() {
     }
     return pedir<Solicitud[]>(q)
   }, [estado, area, texto, cuantos])
-  const visibles = yo.es_admin || yo.es_captura || yo.es_tesorero ? areas : misAreas
+  const visibles = yo.es_admin || yo.es_captura || yo.es_caja || yo.es_tesorero ? areas : misAreas
 
   return (
     <>
       <header className="titulo">
         <h1>Comprobantes</h1>
-        {yo.es_captura && <Link className="boton" to="/comprobantes/nuevo">Subir comprobante</Link>}
+        {(yo.es_captura || yo.es_caja) && <Link className="boton" to="/comprobantes/nuevo">Subir comprobante</Link>}
       </header>
       <div className="filtros">
         <input type="search" placeholder="Buscar proveedor, concepto o folio" aria-label="Buscar"
