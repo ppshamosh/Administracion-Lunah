@@ -91,7 +91,9 @@ input:not([type='radio'], [type='checkbox'], [type='file']), select, textarea { 
 .soltar:has(input:focus-visible) { outline: 3px solid var(--luna); }
 .soltar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .con-teclado { margin-top: .4rem; }
-@media (hover: none) { .con-teclado { display: none; } }
+/* En una computadora el navegador abriría el explorador de archivos, no la cámara. */
+.solo-celular { display: none; margin-bottom: .6rem; }
+@media (pointer: coarse) { .solo-celular { display: block; } .con-teclado { display: none; } }
 .adjunto { display: flex; align-items: center; gap: .75rem; padding: .4rem .2rem; overflow-wrap: anywhere; }
 .adjunto img { width: 3.5rem; height: 3.5rem; object-fit: cover; border: 1px solid var(--linea); border-radius: 6px; flex: none; }
 .adjunto button { margin-left: auto; flex: none; }

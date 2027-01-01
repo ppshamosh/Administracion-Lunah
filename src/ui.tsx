@@ -80,10 +80,31 @@ function nombrar(f: File, i: number) {
   return new File([f], `Pegado ${hora}${i ? ` (${i + 1})` : ''}.${ext}`, { type: f.type })
 }
 
+/** La foto de un celular puede pesar más de 10 MB; se reduce sin perder lo que dice el comprobante. */
+async function prepararFoto(f: File) {
+  const nombre = `Foto ${new Date().toLocaleTimeString('es-MX', { hour12: false }).replaceAll(':', '.')}`
+  try {
+    const original = await createImageBitmap(f)
+    const escala = Math.min(1, 2400 / Math.max(original.width, original.height))
+    const lienzo = document.createElement('canvas')
+    lienzo.width = Math.round(original.width * escala)
+    lienzo.height = Math.round(original.height * escala)
+    lienzo.getContext('2d')!.drawImage(original, 0, 0, lienzo.width, lienzo.height)
+    original.close()
+    const jpg = await new Promise<Blob | null>((listo) => lienzo.toBlob(listo, 'image/jpeg', 0.85))
+    if (jpg) return new File([jpg], `${nombre}.jpg`, { type: 'image/jpeg' })
+  } catch {
+    // Si el navegador no puede abrir la foto, se envía como salió de la cámara.
+  }
+  return new File([f], `${nombre}.${f.name.split('.').pop() || 'jpg'}`, { type: f.type })
+}
+
 export function Archivos({ archivos, cambiar, etiqueta }: {
   archivos: File[]; cambiar: (a: File[]) => void; etiqueta: string
 }) {
   const [aviso, setAviso] = useState('')
+  const [preparando, setPreparando] = useState(false)
+  const camara = useRef<HTMLInputElement>(null)
   const agregar = useRef<(nuevos: File[]) => void>(() => {})
   useEffect(() => {
     agregar.current = (nuevos) => { setAviso(''); cambiar([...archivos, ...nuevos]) }
@@ -118,6 +139,13 @@ export function Archivos({ archivos, cambiar, etiqueta }: {
     }
   }
 
+  async function tomarFoto(f?: File) {
+    if (!f) return
+    setPreparando(true)
+    agregar.current([await prepararFoto(f)])
+    setPreparando(false)
+  }
+
   return (
     <div className="campo">
       <div className="soltar">
@@ -127,6 +155,12 @@ export function Archivos({ archivos, cambiar, etiqueta }: {
           <input type="file" multiple accept={ACEPTA}
             onChange={(e) => { agregar.current([...(e.target.files ?? [])]); e.target.value = '' }} />
         </label>
+        <div className="solo-celular">
+          <input ref={camara} type="file" accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true"
+            onChange={(e) => { void tomarFoto(e.target.files?.[0]); e.target.value = '' }} />
+          <button type="button" className="boton" disabled={preparando} onClick={() => camara.current?.click()}>
+            {preparando ? 'Preparando foto…' : 'Tomar foto'}</button>
+        </div>
         <button type="button" className="boton suave" onClick={pegar}>Pegar imagen copiada</button>
         <small className="con-teclado">o presiona Ctrl+V</small>
       </div>
