@@ -26,13 +26,14 @@ begin
 end $$;
 
 insert into auth.users (email) values ('admin@x.mx');
-insert into auth.users (email) select u || '@x.mx' from unnest(array['cap','teso','aut1','aut2','nomina','nuevo']) u;
+insert into auth.users (email) select u || '@x.mx' from unnest(array['cap','teso','aut1','aut2','nomina','caja','nuevo']) u;
 select prueba.igual((select count(*) from public.perfiles where activo), 1::bigint, 'solo la primera queda activa');
 
 set role anon;
 select prueba.falla('select * from public.solicitudes', 'permission denied');
 select prueba.falla('select * from public.v_cuentas', 'permission denied');
 select prueba.falla('select * from public.v_casas', 'permission denied');
+select prueba.falla('select * from public.v_cajas', 'permission denied');
 select prueba.falla($$select public.cargar_mantenimiento('2026-12-01')$$, 'permission denied');
 select prueba.falla($$select public.cancelar_solicitud(gen_random_uuid(), 'x')$$, 'permission denied');
 set role authenticated;
@@ -158,6 +159,74 @@ select prueba.soy('teso');
 select public.anular_movimiento((select id from public.movimientos where casa_id = 1), 'Rebotó');
 select prueba.igual((select saldo from public.v_casas where id = 1), 1700.00, 'anular el pago regresa el adeudo');
 select prueba.igual((select saldo from public.v_cuentas where id = 1), 4100.00, 'y sale de la chequera');
+
+-- Caja chica: se entrega dinero, los gastos se autorizan y el saldo queda a favor o en contra
+reset role;
+create function prueba.gasta(p_id uuid, p_area int, p_monto numeric, p_fecha date) returns void language plpgsql as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('comprobantes', p_id || '/a.jpg');
+  perform public.crear_solicitud(p_id, p_area::smallint, 'Focos', 'Tlapalería', p_monto, p_fecha, '2026-12-30', '',
+    jsonb_build_array(jsonb_build_object('ruta', p_id || '/a.jpg', 'nombre', 'a.jpg')), true);
+end $$;
+create function prueba.caja() returns numeric language sql as $$
+  select saldo from public.v_cajas where nombre = 'caja' $$;
+set role authenticated;
+select prueba.soy('cap');
+select prueba.falla($$select prueba.gasta(gen_random_uuid(), 1, 10, '2026-12-10')$$, 'No llevas caja chica');
+select prueba.soy('admin');
+update public.perfiles set es_caja = true where correo in ('caja@x.mx', 'nomina@x.mx');
+select prueba.soy('caja');
+select prueba.igual((select count(*) from public.solicitudes), 0::bigint, 'quien lleva caja ve comprobantes ajenos');
+select prueba.igual((select count(*) from public.v_cajas), 1::bigint, 'quien lleva caja ve otras cajas');
+select prueba.falla($$select prueba.sube(gen_random_uuid(), 1, 10)$$, 'No tienes permiso');
+select prueba.falla($$select public.mover_caja(auth.uid(), 1::smallint, 'entrega', 5, '2026-12-09', '')$$, 'Solo tesorería');
+select prueba.falla($$select public.fijar_saldo_caja(auth.uid(), 5)$$, 'Solo tesorería');
+select prueba.falla($$insert into public.cajas values (auth.uid(), 5)$$, 'permission denied');
+select prueba.soy('teso');
+select public.mover_caja((select usuario_id from public.v_cajas where nombre = 'caja'), 1::smallint, 'entrega', 1000, '2026-12-09', 'Cheque 7');
+select prueba.igual((select saldo from public.v_cuentas where id = 1), 3100.00, 'la entrega sale de la chequera');
+select prueba.falla($$select public.mover_caja((select id from public.perfiles where nombre = 'cap'), 1::smallint, 'entrega', 5, '2026-12-09', '')$$, 'no lleva caja');
+select prueba.falla($$select public.mover_caja((select usuario_id from public.v_cajas where nombre = 'caja'), 3::smallint, 'entrega', 5, '2026-12-09', '')$$, 'suficiente efectivo');
+select prueba.soy('caja');
+select prueba.gasta('00000000-0000-0000-0000-000000000011', 3, 300, '2026-12-10');
+select prueba.gasta('00000000-0000-0000-0000-000000000012', 3, 900, '2026-12-11');
+select prueba.igual(prueba.caja(), 1000.00, 'lo pendiente no descuenta');
+select prueba.igual((select por_autorizar from public.v_cajas), 1200.00, 'por autorizar');
+select prueba.igual((select count(*) from public.archivos), 2::bigint, 've sus archivos');
+select prueba.igual((select count(*) from public.solicitudes where fecha_limite is not null), 0::bigint, 'lo ya pagado no tiene fecha límite');
+reset role; insert into public.area_autorizadores select 3, id from public.perfiles where correo = 'aut1@x.mx'; set role authenticated;
+select prueba.soy('aut1');
+select prueba.igual((select count(*) from public.v_cajas), 0::bigint, 'quien autoriza ve saldos de caja');
+select prueba.igual((select count(*) from public.v_estado_caja), 0::bigint, 'quien autoriza ve estados de caja');
+select public.decidir_solicitud('00000000-0000-0000-0000-000000000011', 1::smallint, true);
+select public.decidir_solicitud('00000000-0000-0000-0000-000000000012', 1::smallint, false, 'No se lee');
+select prueba.soy('caja');
+select prueba.igual(prueba.caja(), 700.00, 'lo autorizado descuenta');
+select public.corregir_solicitud('00000000-0000-0000-0000-000000000012', 3::smallint, 'Focos','Tlapalería',950,'2026-12-11',null,'','[]');
+select prueba.falla($$select public.corregir_solicitud('00000000-0000-0000-0000-000000000002', 3::smallint, 'x','x',1,'2026-12-11',null,'','[]')$$, 'No tienes permiso');
+select prueba.falla($$select public.cancelar_solicitud('00000000-0000-0000-0000-000000000002', 'x')$$, 'No tienes permiso');
+select prueba.soy('aut1');
+select public.decidir_solicitud('00000000-0000-0000-0000-000000000012', 2::smallint, true);
+select prueba.soy('caja');
+select prueba.igual(prueba.caja(), -250.00, 'gastó de más y se le debe');
+select prueba.igual((select array_agg(saldo order by fecha, orden, id) from public.v_estado_caja), array[1000, 700, -250]::numeric[], 'saldo corrido de la caja');
+select prueba.soy('teso');
+select prueba.falla($$select public.pagar_solicitud('00000000-0000-0000-0000-000000000012', 1::smallint, '2026-12-12','cheque','1','[]')$$, 'ya está autorizado');
+select public.mover_caja((select usuario_id from public.v_cajas where nombre = 'caja'), 1::smallint, 'entrega', 300, '2026-12-12', '');
+select public.mover_caja((select usuario_id from public.v_cajas where nombre = 'caja'), 1::smallint, 'devolucion', 20, '2026-12-13', '');
+select prueba.igual(prueba.caja(), 30.00, 'repuesto y devuelto');
+select prueba.igual((select saldo from public.v_cuentas where id = 1), 2820.00, 'la chequera cuadra');
+select public.anular_movimiento((select max(id) from public.movimientos where caja_de is not null), 'Error');
+select prueba.igual(prueba.caja(), 50.00, 'anular la devolución');
+select public.fijar_saldo_caja((select usuario_id from public.v_cajas where nombre = 'caja'), -10);
+select public.fijar_saldo_caja((select usuario_id from public.v_cajas where nombre = 'caja'), 100);
+select prueba.igual(prueba.caja(), 150.00, 'saldo inicial');
+select prueba.soy('caja');
+select public.cancelar_solicitud('00000000-0000-0000-0000-000000000011', 'Duplicado');
+select prueba.igual(prueba.caja(), 450.00, 'cancelar regresa el gasto al saldo');
+select prueba.soy('admin');
+update public.perfiles set es_caja = false where correo in ('caja@x.mx', 'nomina@x.mx');
+select prueba.igual((select array_agg(nombre) from public.v_cajas), array['caja'], 'sigue visible la caja con registros');
 
 -- Bajar el requisito libera lo que ya tenía autorizaciones
 reset role; update public.areas set autorizaciones_requeridas = 2 where id = 2; set role authenticated;

@@ -1,19 +1,21 @@
 import { Link } from 'react-router'
-import { dinero, pedir, sb, sumar, useApp, useDatos, type Cuenta, type Solicitud } from '../lib'
+import { dinero, pedir, sb, sumar, useApp, useDatos, type Caja, type Cuenta, type Solicitud } from '../lib'
+import { SaldoCaja } from './Caja'
 import { Aviso, Cargando, ListaSolicitudes } from '../ui'
 
 export function Inicio() {
   const { yo, misAreas } = useApp()
   const { datos, error } = useDatos(async () => {
-    const [abiertas, votos, cuentas] = await Promise.all([
+    const [abiertas, votos, cuentas, cajas] = await Promise.all([
       pedir<Solicitud[]>(sb.from('solicitudes').select('*').in('estado', ['pendiente', 'autorizado', 'rechazado'])
         .order('fecha_limite', { nullsFirst: false }).order('folio')),
       pedir<{ solicitud_id: string; ronda: number }[]>(
         sb.from('autorizaciones').select('solicitud_id, ronda, solicitudes!inner(estado)')
           .eq('usuario_id', yo.id).eq('solicitudes.estado', 'pendiente')),
       yo.es_tesorero ? pedir<Cuenta[]>(sb.from('v_cuentas').select('*').order('orden')) : [],
+      yo.es_caja ? pedir<Caja[]>(sb.from('v_cajas').select('*').eq('usuario_id', yo.id)) : [],
     ])
-    return { abiertas, votos, cuentas }
+    return { abiertas, votos, cuentas, caja: cajas[0] }
   }, [yo.id])
   if (!datos) return <Cargando error={error} />
 
@@ -21,18 +23,24 @@ export function Inicio() {
   const porAutorizar = de('pendiente').filter((s) => misAreas.some((a) => a.id === s.area_id)
     && !datos.votos.some((v) => v.solicitud_id === s.id && v.ronda === s.ronda))
   const porPagar = de('autorizado')
-  const sinTarea = !yo.es_captura && !yo.es_tesorero && !misAreas.length
+  const sube = yo.es_captura || yo.es_caja
+  const sinTarea = !sube && !yo.es_tesorero && !misAreas.length
 
   return (
     <>
       <header className="titulo">
         <h1>Hola, {yo.nombre.split(' ')[0]}</h1>
-        {yo.es_captura && <Link className="boton" to="/comprobantes/nuevo">Subir comprobante</Link>}
+        {sube && <Link className="boton" to="/comprobantes/nuevo">Subir comprobante</Link>}
       </header>
       <Aviso>{error}</Aviso>
       {sinTarea && <p className="vacio">{yo.es_admin
         ? <>Empieza en <Link to="/configuracion">Configurar</Link>: ahí decides quién sube comprobantes, quién autoriza cada área y quién paga.</>
         : 'Todavía no tienes una función asignada. Pídela a quien configura la app.'}</p>}
+      {datos.caja && (
+        <section className="saldos">
+          <Link to={`/caja?persona=${yo.id}`}><SaldoCaja caja={datos.caja} mia /></Link>
+        </section>
+      )}
       {yo.es_tesorero && (
         <section className="saldos">
           {datos.cuentas.map((c) => (
@@ -55,7 +63,7 @@ export function Inicio() {
           <ListaSolicitudes lista={porPagar} vacio="No hay pagos autorizados pendientes." />
         </section>
       )}
-      {yo.es_captura && (
+      {sube && (
         <>
           <section>
             <h2>Rechazados, por corregir <span className="cuenta">{de('rechazado').length}</span></h2>

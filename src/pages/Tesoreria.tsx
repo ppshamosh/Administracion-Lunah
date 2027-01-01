@@ -102,7 +102,7 @@ export function Tesoreria() {
               p_concepto: d.get('concepto'), p_referencia: d.get('referencia') }))
             listo()
           }}>
-            {abierto.que === 'egreso' && <p className="tenue">Úsalo para comisiones del banco y ajustes. Lo que necesita autorización se paga desde su comprobante.</p>}
+            {abierto.que === 'egreso' && <p className="tenue">Úsalo para comisiones del banco y ajustes. Lo que necesita autorización se paga desde su comprobante, y el dinero que le das a la administradora se registra en <Link to="/caja">Caja chica</Link>.</p>}
             {abierto.que === 'ingreso' && <p className="tenue">El mantenimiento que paga una casa se registra en <Link to="/casas">Casas</Link>, para que cuente en su estado de cuenta.</p>}
             <CampoMonto />
             <Campo etiqueta="Concepto"><input name="concepto" required maxLength={300} placeholder={abierto.que === 'ingreso' ? 'Renta del salón' : 'Comisión bancaria'} /></Campo>
@@ -157,7 +157,8 @@ export function Tesoreria() {
           }}>
             <p>{abierto.m.concepto}</p>
             <p className="tenue">{abierto.m.solicitud_id ? 'El comprobante vuelve a la lista de por pagar.'
-              : abierto.m.traspaso_id ? 'Se anula en las dos cuentas.' : 'Deja de contar en el saldo.'}</p>
+              : abierto.m.traspaso_id ? 'Se anula en las dos cuentas.'
+              : abierto.m.caja_de ? 'También deja de contar en el saldo de caja chica de esa persona.' : 'Deja de contar en el saldo.'}</p>
             <Campo etiqueta="Motivo"><textarea name="motivo" rows={3} required /></Campo>
           </Formulario>
         </Dialogo>

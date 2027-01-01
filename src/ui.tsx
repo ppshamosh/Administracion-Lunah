@@ -166,7 +166,7 @@ export function ListaSolicitudes({ lista, vacio }: { lista: Solicitud[]; vacio: 
               <strong>{s.proveedor}</strong>
               <span>{s.concepto}</span>
               <small>
-                Folio {s.folio} · {area(s.area_id)}
+                Folio {s.folio} · {area(s.area_id)}{s.caja_de && ' · Caja chica'}
                 {s.fecha_limite && ['pendiente', 'autorizado'].includes(s.estado) && (
                   <span className={s.fecha_limite < hoy() ? 'vencido' : ''}>
                     {' · '}{s.fecha_limite < hoy() ? 'Venció' : 'Pagar antes del'} {fecha(s.fecha_limite)}

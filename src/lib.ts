@@ -8,10 +8,10 @@ export const sb = createClient(url || 'http://sin-configurar.invalid', llave || 
 
 // ------------------------------------------------------------ tipos
 
-export type Estado = 'pendiente' | 'autorizado' | 'rechazado' | 'pagado' | 'cancelado'
+export type Estado = 'pendiente' | 'autorizado' | 'rechazado' | 'pagado' | 'cancelado' | 'comprobado'
 export type Perfil = {
   id: string; nombre: string; correo: string; activo: boolean
-  es_admin: boolean; es_captura: boolean; es_tesorero: boolean
+  es_admin: boolean; es_captura: boolean; es_tesorero: boolean; es_caja: boolean
 }
 export type Area = {
   id: number; nombre: string; descripcion: string; autorizaciones_requeridas: number
@@ -21,14 +21,14 @@ export type Solicitud = {
   id: string; folio: number; area_id: number; concepto: string; proveedor: string; monto: number
   fecha_comprobante: string; fecha_limite: string | null; notas: string; estado: Estado; ronda: number
   pago_fecha: string | null; pago_metodo: string | null; pago_referencia: string | null
-  creado_por: string; creado_en: string
+  creado_por: string; creado_en: string; caja_de: string | null
 }
 export type Cuenta = {
   id: number; nombre: string; tipo: 'chequera' | 'caja'; banco: string; saldo_inicial: number; saldo: number
 }
 export type Movimiento = {
   id: number; cuenta_id: number; tipo: 'ingreso' | 'egreso'; monto: number; fecha: string
-  concepto: string; referencia: string; solicitud_id: string | null; traspaso_id: string | null
+  concepto: string; referencia: string; solicitud_id: string | null; traspaso_id: string | null; caja_de: string | null
   anulado_en: string | null; anulado_motivo: string | null; saldo: number
 }
 
@@ -41,9 +41,20 @@ export type Renglon = {
   monto: number; lote: string | null; anulado_en: string | null; anulado_motivo: string | null; saldo: number
 }
 
+/** Saldo positivo: trae dinero del conjunto. Negativo: puso de su bolsa y se le debe. */
+export type Caja = {
+  usuario_id: string; nombre: string; activa: boolean; saldo_inicial: number
+  entregado: number; comprobado: number; por_autorizar: number; saldo: number
+}
+export type RenglonCaja = {
+  usuario_id: string; tipo: 'entrega' | 'gasto' | 'devolucion'; orden: number; id: number; fecha: string
+  concepto: string; referencia: string; monto: number; solicitud_id: string | null
+  anulado_en: string | null; anulado_motivo: string | null; saldo: number
+}
+
 export const ESTADOS: Record<Estado, string> = {
   pendiente: 'Por autorizar', autorizado: 'Por pagar', rechazado: 'Rechazado',
-  pagado: 'Pagado', cancelado: 'Cancelado',
+  pagado: 'Pagado', cancelado: 'Cancelado', comprobado: 'Comprobado',
 }
 
 // ------------------------------------------------------------ contexto de la persona

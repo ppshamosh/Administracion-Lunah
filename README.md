@@ -6,6 +6,10 @@ App para los pagos del conjunto:
 2. El **área** (Insumos, Nómina, Mantenimiento o Actividades) lo autoriza o lo rechaza con un motivo.
 3. El **tesorero** paga lo autorizado desde una de las 2 chequeras o la caja chica, y lleva los saldos.
 
+Lo que la administradora ya pagó en efectivo lo sube como gasto de **Caja chica**: el área lo autoriza igual, pero en
+vez de pasar por pagar se descuenta de su saldo. El tesorero registra ahí el dinero que le entrega y la app dice
+cuánto trae por comprobar o cuánto se le debe. Lo puede usar cualquier persona marcada con **Lleva caja chica**.
+
 En **Casas** se carga el mantenimiento de cada mes a las 26 casas, se registran sus pagos y se lleva el estado de
 cuenta de cada una. Los pagos los registra el tesorero y entran solos a la chequera o caja que elija. La
 administradora y quien configura la app también ven los estados de cuenta y pueden agregar cargos.
@@ -19,7 +23,8 @@ Nada se borra: los errores se cancelan o anulan con un motivo y quedan en el his
 
 1. Crea un proyecto nuevo en <https://supabase.com/dashboard/new>.
 2. En **SQL Editor**, pega todo el archivo [`supabase/migrations/20261227000000_inicial.sql`](supabase/migrations/20261227000000_inicial.sql) y presiona **Run**.
-   Haz lo mismo con [`20261231190000_casas.sql`](supabase/migrations/20261231190000_casas.sql). Cada uno se ejecuta una sola vez, en ese orden.
+   Haz lo mismo con [`20261231190000_casas.sql`](supabase/migrations/20261231190000_casas.sql) y
+   [`20270101170000_caja_chica.sql`](supabase/migrations/20270101170000_caja_chica.sql). Cada uno se ejecuta una sola vez, en ese orden.
 3. En **Authentication**, proveedor **Email**, apaga **Confirm email**. El correo de prueba de Supabase solo
    escribe a miembros de tu organización; el acceso lo das tú dentro de la app.
 

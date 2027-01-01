@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { configurada, ContextoApp, mensaje, pedir, sb, type Area, type Contexto, type Perfil } from './lib'
 import { Acceso } from './pages/Acceso'
+import { Caja } from './pages/Caja'
 import { Captura } from './pages/Captura'
 import { Casa } from './pages/Casa'
 import { Casas } from './pages/Casas'
@@ -61,6 +62,8 @@ export function App() {
     </main>
   )
   const veCuentas = yo.es_tesorero || yo.es_admin
+  const veCaja = veCuentas || yo.es_caja
+  const sube = yo.es_captura || yo.es_caja
   const veCasas = veCuentas || yo.es_captura
   return (
     <ContextoApp.Provider value={{ ...datos, recargar }}>
@@ -70,6 +73,7 @@ export function App() {
           <nav aria-label="Principal">
             <NavLink to="/" end>Inicio</NavLink>
             <NavLink to="/comprobantes">Comprobantes</NavLink>
+            {veCaja && <NavLink to="/caja">Caja chica</NavLink>}
             {veCuentas && <NavLink to="/tesoreria">Tesorería</NavLink>}
             {veCasas && <NavLink to="/casas">Casas</NavLink>}
             {yo.es_admin && <NavLink to="/configuracion">Configurar</NavLink>}
@@ -80,9 +84,10 @@ export function App() {
           <Routes>
             <Route index element={<Inicio />} />
             <Route path="comprobantes" element={<Comprobantes />} />
-            {yo.es_captura && <Route path="comprobantes/nuevo" element={<Captura />} />}
-            {yo.es_captura && <Route path="comprobantes/:id/corregir" element={<Captura />} />}
+            {sube && <Route path="comprobantes/nuevo" element={<Captura />} />}
+            {sube && <Route path="comprobantes/:id/corregir" element={<Captura />} />}
             <Route path="comprobantes/:id" element={<Detalle />} />
+            {veCaja && <Route path="caja" element={<Caja />} />}
             {veCuentas && <Route path="tesoreria" element={<Tesoreria />} />}
             {veCasas && <Route path="casas" element={<Casas />} />}
             {veCasas && <Route path="casas/:id" element={<Casa />} />}

@@ -33,6 +33,7 @@ export function Detalle() {
   const ar = areas.find((a) => a.id === s.area_id)
   const aprobadas = votos.filter((v) => v.aprobada)
   const meToca = s.estado === 'pendiente' && misAreas.some((a) => a.id === s.area_id) && !votos.some((v) => v.usuario_id === yo.id)
+  const edito = yo.es_captura || (yo.es_caja && s.caja_de === yo.id)
   const listo = () => { setAbierto(null); recargar() }
 
   return (
@@ -50,6 +51,7 @@ export function Detalle() {
           {s.fecha_limite && <div><dt>Pagar antes del</dt><dd>{fecha(s.fecha_limite)}</dd></div>}
           <div><dt>Autorizaciones</dt><dd>{aprobadas.length} de {ar?.autorizaciones_requeridas}
             {aprobadas.length > 0 && ` (${aprobadas.map((v) => nombre(v.usuario_id)).join(', ')})`}</dd></div>
+          {s.caja_de && <div><dt>Pagado de caja chica por</dt><dd>{nombre(s.caja_de)}</dd></div>}
           {s.pago_fecha && <div><dt>Pagado</dt><dd>{fecha(s.pago_fecha)}, {s.pago_metodo} {s.pago_referencia}</dd></div>}
         </dl>
         {s.notas && <p className="notas">{s.notas}</p>}
@@ -68,8 +70,8 @@ export function Detalle() {
           {meToca && <button className="boton" onClick={() => setAbierto('autorizar')}>Autorizar</button>}
           {meToca && <button className="boton suave" onClick={() => setAbierto('rechazar')}>Rechazar</button>}
           {yo.es_tesorero && s.estado === 'autorizado' && <button className="boton" onClick={() => setAbierto('pagar')}>Registrar pago</button>}
-          {yo.es_captura && ['pendiente', 'rechazado'].includes(s.estado) && <Link className="boton suave" to="corregir">Corregir</Link>}
-          {yo.es_captura && ['pendiente', 'rechazado', 'autorizado'].includes(s.estado) &&
+          {edito && ['pendiente', 'rechazado'].includes(s.estado) && <Link className="boton suave" to="corregir">Corregir</Link>}
+          {edito && ['pendiente', 'rechazado', 'autorizado', 'comprobado'].includes(s.estado) &&
             <button className="enlace" onClick={() => setAbierto('cancelar')}>Cancelar comprobante</button>}
         </div>
       </div>
@@ -107,7 +109,7 @@ export function Detalle() {
             await pedir(sb.rpc('cancelar_solicitud', { p_id: id, p_motivo: d.get('motivo') }))
             listo()
           }}>
-            <p>Ya no se podrá autorizar ni pagar. Queda guardado en el historial.</p>
+            <p>{s.estado === 'comprobado' ? 'El gasto deja de descontarse del saldo de caja chica.' : 'Ya no se podrá autorizar ni pagar.'} Queda guardado en el historial.</p>
             <Campo etiqueta="Motivo"><textarea name="motivo" rows={3} required /></Campo>
           </Formulario>
         </Dialogo>
