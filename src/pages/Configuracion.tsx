@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { mensaje, pedir, sb, useApp, type Area, type Perfil } from '../lib'
 import { Aviso, Campo, Dialogo, Formulario } from '../ui'
 
@@ -6,6 +6,13 @@ export function Configuracion() {
   const { yo, perfiles, areas, recargar } = useApp()
   const [persona, setPersona] = useState<Perfil | null>(null)
   const [error, setError] = useState('')
+  // Quien se acaba de registrar aparece sin tener que recargar la página.
+  useEffect(() => {
+    const actualizar = () => { void recargar() }
+    actualizar()
+    window.addEventListener('focus', actualizar)
+    return () => window.removeEventListener('focus', actualizar)
+  }, [recargar])
   const funciones = (p: Perfil) => [
     p.es_captura && 'Sube comprobantes', p.es_caja && 'Lleva caja chica', p.es_tesorero && 'Tesorería', p.es_admin && 'Configura la app',
     ...areas.filter((a) => autoriza(a, p)).map((a) => `Autoriza ${a.nombre}`),
@@ -64,7 +71,9 @@ export function Configuracion() {
 
       {persona && (
         <Dialogo titulo={persona.nombre} cerrar={() => setPersona(null)}>
-          <Formulario boton="Guardar" alEnviar={async (d) => {
+          <Formulario boton={persona.activo ? 'Guardar' : 'Dar acceso'} alEnviar={async (d) => {
+            if (d.has('activo') && !['es_captura', 'es_caja', 'es_tesorero', 'es_admin', 'areas'].some((x) => d.has(x)))
+              throw { message: 'Marca qué va a hacer esta persona: una función o al menos un área que autoriza.', code: 'P0001' }
             await pedir(sb.from('perfiles').update({
               nombre: String(d.get('nombre')).trim(), activo: d.has('activo'), es_captura: d.has('es_captura'),
               es_tesorero: d.has('es_tesorero'), es_caja: d.has('es_caja'), es_admin: d.has('es_admin'),
@@ -82,7 +91,10 @@ export function Configuracion() {
             <Campo etiqueta="Nombre"><input name="nombre" required maxLength={120} defaultValue={persona.nombre} /></Campo>
             <fieldset className="opciones">
               <legend>Acceso</legend>
-              <Casilla nombre="activo" marcada={persona.activo} titulo="Puede entrar" detalle="Quítalo si la persona ya no participa" />
+              <Casilla nombre="activo" marcada titulo="Puede entrar" detalle="Quita la marca si la persona ya no participa" />
+            </fieldset>
+            <fieldset className="opciones">
+              <legend>Función</legend>
               <Casilla nombre="es_captura" marcada={persona.es_captura} titulo="Administradora" detalle="Sube, corrige y cancela comprobantes" />
               <Casilla nombre="es_caja" marcada={persona.es_caja} titulo="Lleva caja chica" detalle="Sube lo que gasta en efectivo y se le lleva su saldo" />
               <Casilla nombre="es_tesorero" marcada={persona.es_tesorero} titulo="Tesorero" detalle="Paga lo autorizado y lleva las cuentas" />
