@@ -36,6 +36,13 @@ export type Casa = {
   id: number; nombre: string; propietario: string; telefono: string; correo: string
   cuota: number; saldo_inicial: number; saldo: number; ultimo_pago: string | null
 }
+export type Ajustes = { cargo_proximo: string | null; datos_pago: string }
+/** Lo que falta de pagar, de lo más antiguo a lo más nuevo. Sin fecha: lo que debía antes de usar la app. */
+export type Pendiente = { fecha: string | null; periodo: string | null; concepto: string; falta: number }
+export type Deudor = {
+  id: number; nombre: string; propietario: string; telefono: string; saldo: number; ultimo_pago: string | null
+  pendiente: Pendiente[]
+}
 export type Renglon = {
   casa_id: number; tipo: 'cargo' | 'pago'; id: number; fecha: string; concepto: string; referencia: string
   monto: number; lote: string | null; anulado_en: string | null; anulado_motivo: string | null; saldo: number

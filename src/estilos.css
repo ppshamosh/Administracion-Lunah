@@ -151,10 +151,13 @@ dialog h2 { margin: 0; font-size: 1.25rem; }
 }
 
 .hecho { background: #d8eee1; color: #145235; border-radius: 8px; padding: .65rem .85rem; }
-.vacio .enlace { padding: 0; }
+.vacio .enlace, .tenue .enlace { padding: 0; }
+.lista a.nombre { display: inline; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 .marcar { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
 .marcar input { accent-color: var(--noche); width: 1.1rem; height: 1.1rem; flex: none; }
 
+.renglon.deudor { flex-wrap: nowrap; }
+dialog form + form { margin-top: .75rem; }
 .reporte { max-width: 46rem; }
 .reporte h2 { margin-bottom: .5rem; }
 .reporte tfoot td { border-top: 2px solid var(--noche); font-weight: 650; }
@@ -171,5 +174,6 @@ dialog h2 { margin: 0; font-size: 1.25rem; }
   .marco { display: block; }
   aside, .acciones, .no-imprimir { display: none !important; }
   .marco > main { padding: 0; max-width: none; }
-  .tabla { overflow: visible; }
+  .tabla, .lista { overflow: visible; }
+  .lista li { break-inside: avoid; }
 }
