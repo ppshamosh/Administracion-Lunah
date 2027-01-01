@@ -14,6 +14,10 @@ En **Casas** se carga el mantenimiento de cada mes a las 26 casas, se registran 
 cuenta de cada una. Los pagos los registra el tesorero y entran solos a la chequera o caja que elija. La
 administradora y quien configura la app también ven los estados de cuenta y pueden agregar cargos.
 
+El mantenimiento se puede cargar solo el día 1 de cada mes (**Cargo automático**, con `pg_cron` en la base de datos).
+**Por cobrar** lista las casas que deben, desde cuándo y un recordatorio listo para WhatsApp. Los pagos cubren
+primero lo más antiguo.
+
 Cada persona que autoriza ve solo sus áreas. Los saldos los ven el tesorero y quien configura la app.
 Nada se borra: los errores se cancelan o anulan con un motivo y quedan en el historial.
 
@@ -23,8 +27,9 @@ Nada se borra: los errores se cancelan o anulan con un motivo y quedan en el his
 
 1. Crea un proyecto nuevo en <https://supabase.com/dashboard/new>.
 2. En **SQL Editor**, pega todo el archivo [`supabase/migrations/20261227000000_inicial.sql`](supabase/migrations/20261227000000_inicial.sql) y presiona **Run**.
-   Haz lo mismo con [`20261231190000_casas.sql`](supabase/migrations/20261231190000_casas.sql) y
-   [`20270101170000_caja_chica.sql`](supabase/migrations/20270101170000_caja_chica.sql). Cada uno se ejecuta una sola vez, en ese orden.
+   Haz lo mismo con [`20261231190000_casas.sql`](supabase/migrations/20261231190000_casas.sql),
+   [`20270101170000_caja_chica.sql`](supabase/migrations/20270101170000_caja_chica.sql) y
+   [`20270101181500_morosidad.sql`](supabase/migrations/20270101181500_morosidad.sql). Cada uno se ejecuta una sola vez, en ese orden.
 3. En **Authentication**, proveedor **Email**, apaga **Confirm email**. El correo de prueba de Supabase solo
    escribe a miembros de tu organización; el acceso lo das tú dentro de la app.
 

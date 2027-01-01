@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { descargarCsv, dinero, fecha, hoy, mesLargo, pedir, sb, sumar, useDatos, type Casa } from '../lib'
+import { descargarCsv, dinero, fecha, hoy, mesLargo, pedir, sb, sumar, useDatos, type Ajustes, type Casa } from '../lib'
 import { Aviso, Campo, CampoMonto, Cargando, Dialogo, Formulario } from '../ui'
 
 export const Saldo = ({ n }: { n: number }) => (
@@ -8,25 +8,24 @@ export const Saldo = ({ n }: { n: number }) => (
 )
 
 export function Casas() {
-  const [abierto, setAbierto] = useState<'mes' | 'cuota' | 'cargo' | null>(null)
-  const [soloDeben, setSoloDeben] = useState(false)
+  const [abierto, setAbierto] = useState<'mes' | 'cuota' | 'cargo' | 'auto' | null>(null)
   const [aviso, setAviso] = useState('')
   const mes = hoy().slice(0, 7)
   const { datos, error, recargar } = useDatos(async () => {
-    const [casas, delMes] = await Promise.all([
+    const [casas, delMes, ajustes] = await Promise.all([
       pedir<Casa[]>(sb.from('v_casas').select('*').order('orden')),
       pedir<{ casa_id: number }[]>(sb.from('cargos').select('casa_id').eq('periodo', `${mes}-01`).is('anulado_en', null)),
+      pedir<Ajustes>(sb.from('ajustes_casas').select('*').single()),
     ])
-    return { casas, delMes }
+    return { casas, delMes, ajustes }
   }, [mes])
   if (!datos) return <Cargando error={error} />
 
-  const { casas, delMes } = datos
+  const { casas, delMes, ajustes } = datos
   const conCuota = casas.filter((c) => c.cuota > 0)
   const faltan = conCuota.filter((c) => !delMes.some((g) => g.casa_id === c.id))
   const deben = casas.filter((c) => c.saldo > 0)
   const aFavor = casas.filter((c) => c.saldo < 0)
-  const lista = soloDeben ? deben : casas
   const listo = (texto: string) => { setAbierto(null); setAviso(texto); recargar() }
 
   return (
@@ -41,9 +40,9 @@ export function Casas() {
         ? <p className="vacio">Para empezar, escribe la <button className="enlace" onClick={() => setAbierto('cuota')}>cuota mensual</button>. Si una casa paga distinto o ya debía algo, ábrela y cámbialo ahí.</p>
         : faltan.length > 0 && <p className="vacio">Falta cargar el mantenimiento de {mesLargo(mes)} a {faltan.length === 1 ? faltan[0].nombre : `${faltan.length} casas`}.</p>}
       <div className="saldos">
-        <div><span>Por cobrar</span><b className="cifra">{dinero(sumar(deben.map((c) => c.saldo)))}</b><small>{deben.length} {deben.length === 1 ? 'casa debe' : 'casas deben'}</small></div>
+        <Link to="/casas/deben"><span>Por cobrar</span><b className="cifra">{dinero(sumar(deben.map((c) => c.saldo)))}</b><small>{deben.length} {deben.length === 1 ? 'casa debe' : 'casas deben'}. Ver cuáles</small></Link>
         <div><span>Al corriente</span><b className="cifra">{casas.length - deben.length} de {casas.length}</b><small>casas</small></div>
-        <div><span>Saldo a favor</span><b className="cifra">{dinero(-sumar(aFavor.map((c) => c.saldo)))}</b><small>pagos adelantados</small></div>
+        <div><span>Saldo a favor</span><b className="cifra">{dinero(sumar(aFavor.map((c) => -c.saldo)))}</b><small>pagos adelantados</small></div>
       </div>
       <section>
         <div className="acciones">
@@ -53,27 +52,28 @@ export function Casas() {
             ['Casa', 'Propietario', 'Teléfono', 'Correo', 'Cuota mensual', 'Último pago', 'Saldo (positivo: debe)'],
             ...casas.map((c) => [c.nombre, c.propietario, c.telefono, c.correo, c.cuota, c.ultimo_pago ?? '', c.saldo]),
           ])}>Descargar para Excel</button>
-          <label className="marcar"><input type="checkbox" checked={soloDeben} onChange={(e) => setSoloDeben(e.target.checked)} />Solo las que deben</label>
         </div>
-        {!lista.length ? <p className="vacio">Ninguna casa debe.</p> : (
-          <ul className="lista">
-            {lista.map((c) => (
-              <li key={c.id}>
-                <Link to={`/casas/${c.id}`}>
-                  <div>
-                    <strong>{c.nombre}</strong>
-                    {c.propietario && <span>{c.propietario}</span>}
-                    <small>{c.cuota > 0 ? `Cuota ${dinero(c.cuota)}` : 'Sin cuota'} · {c.ultimo_pago ? `Último pago ${fecha(c.ultimo_pago)}` : 'Sin pagos'}</small>
-                  </div>
-                  <div className="derecha">
-                    <b className="cifra">{dinero(Math.abs(c.saldo))}</b>
-                    <Saldo n={c.saldo} />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <p className="tenue">{ajustes.cargo_proximo
+          ? <>El mantenimiento se carga solo. El siguiente es el {fecha(ajustes.cargo_proximo)}.</>
+          : 'El cargo automático está apagado.'}{' '}
+          <button className="enlace" onClick={() => setAbierto('auto')}>{ajustes.cargo_proximo ? 'Cambiar' : 'Encender'}</button></p>
+        <ul className="lista">
+          {casas.map((c) => (
+            <li key={c.id}>
+              <Link to={`/casas/${c.id}`}>
+                <div>
+                  <strong>{c.nombre}</strong>
+                  {c.propietario && <span>{c.propietario}</span>}
+                  <small>{c.cuota > 0 ? `Cuota ${dinero(c.cuota)}` : 'Sin cuota'} · {c.ultimo_pago ? `Último pago ${fecha(c.ultimo_pago)}` : 'Sin pagos'}</small>
+                </div>
+                <div className="derecha">
+                  <b className="cifra">{dinero(Math.abs(c.saldo))}</b>
+                  <Saldo n={c.saldo} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {abierto === 'mes' && (
@@ -87,6 +87,26 @@ export function Casas() {
             <p className="tenue">Las que ya tengan ese mes no se cargan dos veces.</p>
             <Campo etiqueta="Mes"><input name="mes" type="month" required pattern="\d{4}-\d{2}" defaultValue={mes} /></Campo>
           </Formulario>
+        </Dialogo>
+      )}
+      {abierto === 'auto' && (
+        <Dialogo titulo="Cargo automático" cerrar={() => setAbierto(null)}>
+          <Formulario boton={ajustes.cargo_proximo ? 'Guardar' : 'Encender'} alEnviar={async (d) => {
+            const m = String(d.get('mes'))
+            const n = await pedir<number>(sb.rpc('programar_cargo', { p_desde: `${m}-01` }))
+            listo(n ? `El cargo automático quedó encendido y se cargaron ${n} mantenimientos.` : 'El cargo automático quedó encendido.')
+          }}>
+            <p>El día 1 de cada mes se le suma a cada casa su cuota: {conCuota.length} casas, {dinero(sumar(conCuota.map((c) => c.cuota)))} en total.</p>
+            <Campo etiqueta="Primer mes que se carga solo" ayuda="Si ese mes ya empezó, se carga en este momento, junto con los que sigan hasta hoy. Lo ya cargado o anulado no se repite.">
+              <input name="mes" type="month" required pattern="\d{4}-\d{2}" defaultValue={ajustes.cargo_proximo?.slice(0, 7) ?? mes} />
+            </Campo>
+          </Formulario>
+          {ajustes.cargo_proximo && (
+            <Formulario boton="Apagar cargo automático" peligro alEnviar={async () => {
+              await pedir(sb.rpc('programar_cargo', { p_desde: null }))
+              listo('El cargo automático quedó apagado. Lo ya cargado no cambia.')
+            }}>{null}</Formulario>
+          )}
         </Dialogo>
       )}
       {abierto === 'cuota' && (

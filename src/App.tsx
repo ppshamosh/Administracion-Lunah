@@ -8,6 +8,7 @@ import { Casa } from './pages/Casa'
 import { Casas } from './pages/Casas'
 import { Comprobantes } from './pages/Comprobantes'
 import { Configuracion } from './pages/Configuracion'
+import { Deudores } from './pages/Deudores'
 import { Detalle } from './pages/Detalle'
 import { Inicio } from './pages/Inicio'
 import { Tesoreria } from './pages/Tesoreria'
@@ -90,6 +91,7 @@ export function App() {
             {veCaja && <Route path="caja" element={<Caja />} />}
             {veCuentas && <Route path="tesoreria" element={<Tesoreria />} />}
             {veCasas && <Route path="casas" element={<Casas />} />}
+            {veCasas && <Route path="casas/deben" element={<Deudores />} />}
             {veCasas && <Route path="casas/:id" element={<Casa />} />}
             {yo.es_admin && <Route path="configuracion" element={<Configuracion />} />}
             <Route path="*" element={<Navigate to="/" replace />} />

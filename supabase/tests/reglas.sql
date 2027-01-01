@@ -160,6 +160,46 @@ select public.anular_movimiento((select id from public.movimientos where casa_id
 select prueba.igual((select saldo from public.v_casas where id = 1), 1700.00, 'anular el pago regresa el adeudo');
 select prueba.igual((select saldo from public.v_cuentas where id = 1), 4100.00, 'y sale de la chequera');
 
+-- Morosidad: los pagos cubren primero lo más antiguo
+select prueba.soy('aut1');
+select prueba.igual((select count(*) from public.v_deudores), 0::bigint, 'quien autoriza ve deudores');
+select prueba.igual((select count(*) from public.ajustes_casas), 0::bigint, 'quien autoriza ve ajustes');
+select prueba.falla($$select public.programar_cargo('2026-12-01')$$, 'No tienes permiso');
+select prueba.falla($$select privado.cargo_automatico()$$, 'permission denied');
+select prueba.soy('teso');
+select prueba.igual((select pendiente #>> '{0,concepto}' from public.v_deudores where id = 1), 'Saldo anterior', 'lo primero es el saldo anterior');
+select public.registrar_pago_casa(1::smallint, 1::smallint, 500, '2026-12-06', '', '');
+select prueba.igual((select jsonb_array_length(pendiente) from public.v_deudores where id = 1), 1, 'el pago cubrió el saldo anterior');
+select prueba.igual((select (pendiente #>> '{0,falta}')::numeric from public.v_deudores where id = 1), 1200.00, 'y parte de noviembre');
+select public.registrar_pago_casa(1::smallint, 1::smallint, 1200, '2026-12-07', '', '');
+select prueba.igual((select count(*) from public.v_deudores where id = 1), 0::bigint, 'al corriente ya no aparece');
+select prueba.igual((select count(*) from public.v_deudores d where saldo <>
+  (select sum((x ->> 'falta')::numeric) from jsonb_array_elements(pendiente) x)), 0::bigint, 'lo pendiente suma el saldo');
+select public.anular_movimiento(id, 'Prueba') from (select id from public.movimientos where casa_id = 1 and anulado_en is null offset 0) x;
+
+-- Cargo automático
+select prueba.soy('cap');
+select prueba.igual(public.programar_cargo(null), 0, 'apagado no carga nada');
+select public.anular_cargo((select id from public.cargos where periodo = '2026-11-01' and casa_id = 4 and anulado_en is null), 'Exenta');
+select prueba.falla($$update public.ajustes_casas set cargo_proximo = null$$, 'permission denied');
+select prueba.falla($$select public.programar_cargo((now() - interval '3 years')::date)$$, 'Elige un mes');
+create temp table t_mes as select date_trunc('month', now() at time zone 'America/Mexico_City')::date as m;
+select prueba.igual(public.programar_cargo((select (m + interval '1 month')::date from t_mes)), 0, 'un mes futuro no se carga todavía');
+select public.anular_cargo(id, 'Limpia') from (select id from public.cargos where periodo = (select m from t_mes) and anulado_en is null offset 0) x;
+select prueba.igual((select public.programar_cargo((m - interval '1 month')::date) from t_mes) > 0, true, 'se pone al corriente');
+select prueba.igual((select cargo_proximo from public.ajustes_casas), (select (m + interval '1 month')::date from t_mes), 'queda listo para el mes que sigue');
+select prueba.igual((select count(*) from public.cargos where periodo = (select m from t_mes) and anulado_en is null), 26::bigint, 'todas con el mes actual');
+select public.anular_cargo((select id from public.cargos where periodo = (select m from t_mes) and casa_id = 5 and anulado_en is null), 'Exenta');
+select prueba.igual(public.programar_cargo((select m from t_mes)), 0, 'no repone lo anulado ni duplica');
+reset role;
+update public.ajustes_casas set cargo_proximo = (select m from t_mes);
+delete from public.cargos where periodo = (select m from t_mes);
+select set_config('request.jwt.claims', '', false);
+select prueba.igual(privado.cargo_automatico(), 26, 'el reloj carga sin sesión');
+select prueba.igual(privado.cargo_automatico(), 0, 'correr dos veces no duplica');
+select prueba.igual((select count(*) from public.cargos where creado_por is null), 26::bigint, 'queda como automático');
+set role authenticated;
+
 -- Caja chica: se entrega dinero, los gastos se autorizan y el saldo queda a favor o en contra
 reset role;
 create function prueba.gasta(p_id uuid, p_area int, p_monto numeric, p_fecha date) returns void language plpgsql as $$
