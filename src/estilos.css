@@ -155,7 +155,19 @@ dialog h2 { margin: 0; font-size: 1.25rem; }
 .marcar { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
 .marcar input { accent-color: var(--noche); width: 1.1rem; height: 1.1rem; flex: none; }
 
+.reporte { max-width: 46rem; }
+.reporte h2 { margin-bottom: .5rem; }
+.reporte tfoot td { border-top: 2px solid var(--noche); font-weight: 650; }
+.reporte .saldos { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.reporte .saldos b { font-size: 1.2rem; }
+.reporte td { white-space: normal; }
+.reporte td.cifra { white-space: nowrap; }
+.nota { margin: .5rem 0 1rem; }
+
 @media print {
+  .reporte section { break-inside: avoid; margin-top: 1.25rem; }
+  .reporte section.largo { break-inside: auto; }
+  tr { break-inside: avoid; }
   .marco { display: block; }
   aside, .acciones, .no-imprimir { display: none !important; }
   .marco > main { padding: 0; max-width: none; }

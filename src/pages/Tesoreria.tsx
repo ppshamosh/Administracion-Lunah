@@ -1,14 +1,9 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { descargarCsv, dinero, fecha, hoy, pedir, sb, sumar, useApp, useDatos, type Cuenta, type Movimiento } from '../lib'
+import { descargarCsv, dinero, fecha, finDeMes, hoy, pedir, sb, sumar, useApp, useDatos, type Cuenta, type Movimiento } from '../lib'
 import { Aviso, Campo, CampoMonto, Cargando, Dialogo, Formulario } from '../ui'
 
 type Abierto = { que: 'ingreso' | 'egreso' | 'traspaso' | 'cuenta' } | { que: 'anular'; m: Movimiento } | null
-
-const finDeMes = (mes: string) => {
-  const [a, m] = mes.split('-').map(Number)
-  return `${mes}-${new Date(Date.UTC(a, m, 0)).getUTCDate()}`
-}
 
 const descargar = (cuenta: Cuenta, mes: string, movs: Movimiento[]) =>
   descargarCsv(`${cuenta.nombre} ${mes}`, [
